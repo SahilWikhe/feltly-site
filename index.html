@@ -3,30 +3,187 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Support · Feltly</title>
+<title>Feltly: poker chips on your phones</title>
+<meta name="description" content="Got a deck of cards but no poker chips? Feltly turns everyone's phone into their stack. You deal real cards, it keeps the chips.">
+<meta property="og:title" content="Feltly">
+<meta property="og:description" content="You bring the cards. Your phones are the chips.">
+<meta property="og:image" content="https://sahilwikhe.github.io/feltly-site/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
-:root { color-scheme: light dark; }
-body { font: 17px/1.55 ui-rounded, -apple-system, system-ui, sans-serif; max-width: 38rem; margin: 0 auto; padding: 3rem 1.25rem; }
-h1 { line-height: 1.2; } h2 { font-size: 1.15rem; margin-top: 2rem; }
-a { color: light-dark(#17664a, #5bc297); }
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f5f6f4, #0f1210); --surface: light-dark(#fff, #1a1e1b); --line: light-dark(#e0e4df, #272d29);
+  --text: light-dark(#141714, #f2f4f1); --soft: light-dark(#5b625d, #a0a8a2); --accent: light-dark(#17654a, #58c093);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1.0625rem/1.55 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.wrap { width: min(100% - 2.5rem, 62rem); margin-inline: auto; }
+h1, h2 { line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.6rem, 8vw, 4.75rem); }
+h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); }
+p { margin: .8rem 0 0; text-wrap: pretty; }
+.soft { color: var(--soft); }
+
+header { display: flex; align-items: center; gap: .6rem; padding-block: 1.1rem; }
+header img { border-radius: 9px; }
+header strong { font-size: 1.2rem; margin-right: auto; }
+header a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .5rem; text-decoration: none; font-weight: 600; }
+
+.hero { text-align: center; padding-top: clamp(1.5rem, 5vw, 3.5rem); }
+.hero > p { font-size: 1.2rem; max-width: 34rem; margin-inline: auto; }
+.soon { display: block; margin-top: 1rem; color: var(--accent); font-size: 1.1rem; font-weight: 700; }
+
+.table { position: relative; margin: clamp(2rem, 5vw, 3rem) auto 0; width: min(100%, 46rem); aspect-ratio: 2 / 1; border-radius: 999px; padding: clamp(14px, 3vw, 26px);
+  background: linear-gradient(#7a5237, #4a2e1d 55%, #33200f); box-shadow: inset 0 1px 0 #ffffff59, 0 24px 50px -18px #0008; }
+.felt { position: relative; height: 100%; border-radius: inherit; border: 1.5px solid #b08d4e; background: radial-gradient(#17634a, #115040 60%, #0a382b);
+  box-shadow: inset 0 6px 22px #0007; display: grid; place-content: center; justify-items: center; color: #fff; }
+.felt::before { content: ""; position: absolute; inset: clamp(10px, 2.4vw, 20px); border: 1.5px solid #ffffff2e; border-radius: inherit; }
+.pile { display: flex; align-items: end; gap: 7px; height: clamp(44px, 10vw, 74px); }
+.pile span { position: relative; width: clamp(26px, 5vw, 38px); aspect-ratio: 1; }
+.pile svg { position: absolute; inset: 0; filter: drop-shadow(0 1px .5px #0005); }
+output { font-size: clamp(2.6rem, 10vw, 4.8rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.felt small { font-size: 1rem; color: #ffffffc9; }
+
+.chips { display: flex; justify-content: center; gap: clamp(.7rem, 3vw, 1.5rem); margin-top: 1.6rem; }
+.chips button { appearance: none; border: 0; padding: 0; background: none; width: clamp(60px, 16vw, 78px); aspect-ratio: 1; border-radius: 50%; cursor: pointer; transition: transform .15s; }
+.chips button:hover { transform: translateY(-4px); }
+.chips button:active { transform: scale(.94); }
+.chips button:focus-visible { border-radius: 50%; }
+svg { display: block; width: 100%; height: 100%; overflow: visible; }
+svg text { font: 700 27px ui-rounded, "SF Pro Rounded", system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; fill: #faf7f0; }
+.clear { appearance: none; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; min-height: 44px; padding-inline: 1rem; margin-top: .5rem; cursor: pointer; }
+.clear[hidden] { display: inline-block; visibility: hidden; }
+
+.step { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(2rem, 7vw, 6rem); margin-top: clamp(4rem, 10vw, 7rem); }
+.step:nth-child(even) .shot { order: -1; }
+.step p { font-size: 1.15rem; max-width: 27rem; }
+.shot { justify-self: center; width: min(100%, 18.5rem); aspect-ratio: 1320 / 2868; border-radius: 42px; border: 8px solid #1b1e1c; overflow: hidden; background: #f5f6f4; box-shadow: 0 0 0 1px light-dark(#0000, #3a413c), 0 26px 50px -22px #0009; }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.questions { margin-top: clamp(4.5rem, 11vw, 8rem); max-width: 42rem; }
+details { border-bottom: 1px solid var(--line); }
+details:first-of-type { margin-top: 1.4rem; border-top: 1px solid var(--line); }
+summary { padding: 1rem 0; font-weight: 600; cursor: pointer; }
+details p { margin: 0 0 1.1rem; color: var(--soft); }
+.questions h2 + p { margin-top: .8rem; }
+.contact { margin-top: 3rem; }
+footer { margin-top: 5rem; padding-block: 1.6rem 2.5rem; border-top: 1px solid var(--line); font-size: .95rem; }
+
+@media (max-width: 44rem) {
+  .table { aspect-ratio: 1.45 / 1; }
+  .step { grid-template-columns: 1fr; gap: 1.8rem; text-align: center; }
+  .step p { margin-inline: auto; }
+  .step:nth-child(even) .shot { order: 0; }
+  .shot { width: min(78%, 17rem); }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .chips button { transition: none; } }
 </style>
 </head>
 <body>
-<h1>Feltly</h1>
-<p>Poker chips for a table that only has a deck of cards.</p>
+<header class="wrap">
+  <img src="icon.png" width="36" height="36" alt="">
+  <strong>Feltly</strong>
+  <a href="#support">Support</a>
+  <a href="privacy.html">Privacy</a>
+</header>
 
-<h2>How to play</h2>
-<p>One person taps <strong>New table</strong> and reads out the five-letter code. Everyone else taps <strong>Join a table</strong>. Deal real cards, and bet on your phones. After the last bet, tap who won.</p>
+<main class="wrap">
+  <section class="hero">
+    <h1>You bring the cards.</h1>
+    <p class="soft">Your phones are the chips. Feltly keeps every stack, bet and pot, so all you need for poker night is a deck.</p>
+    <span class="soon">Coming soon to iPhone</span>
 
-<h2>Common questions</h2>
-<p><strong>Someone's phone died.</strong> The host can tap that person and play their turn. Their chips are kept.</p>
-<p><strong>We made a mistake.</strong> The host can undo recent moves from the menu at the top right.</p>
-<p><strong>The host left.</strong> When the host is offline, anyone at the table can take over from the menu.</p>
-<p><strong>Can I try it alone?</strong> Yes. Tap <strong>Practice alone</strong>.</p>
-<p><strong>Does it use real money?</strong> No. Chips are only points and can't be bought or cashed out.</p>
+    <div class="table"><div class="felt">
+      <div class="pile" aria-hidden="true"></div>
+      <output aria-label="Pot">0</output>
+      <small>Tap a chip to bet</small>
+    </div></div>
+    <div class="chips"></div>
+    <button class="clear" hidden>Clear the pot</button>
+  </section>
 
-<h2>Contact</h2>
+  <div>
+    <section class="step">
+      <div><h2>One code, everyone's in</h2>
+      <p class="soft">Start a table and read out five letters. Friends join in seconds, with no accounts. Then drag people around the table to match where they're really sitting.</p></div>
+      <div class="shot"><img src="lobby.jpg" width="720" height="1564" loading="lazy" alt="A Feltly table with six players and its five-letter code"></div>
+    </section>
+    <section class="step">
+      <div><h2>Deal real cards, tap to bet</h2>
+      <p class="soft">Everyone sees the pot, the stacks and whose turn it is. Blinds, the dealer button and minimum raises take care of themselves.</p></div>
+      <div class="shot"><img src="your-turn.jpg" width="720" height="1564" loading="lazy" alt="Your turn in Feltly, with chips to tap and buttons to fold or call"></div>
+    </section>
+    <section class="step">
+      <div><h2>Tap who won</h2>
+      <p class="soft">Show your hands, tap the winner, and the chips move. Side pots and split pots come out right, and the host can undo a slip.</p></div>
+      <div class="shot"><img src="winner.jpg" width="720" height="1564" loading="lazy" alt="Choosing the winner of a pot of 4,030 chips"></div>
+    </section>
+  </div>
+
+  <section class="questions" id="support">
+    <h2>Questions</h2>
+    <details><summary>Does it use real money?</summary><p>No. Chips are only points. They can't be bought, sold or cashed out.</p></details>
+    <details><summary>How many people can play?</summary><p>Up to 10 at one table. Everyone needs an iPhone with iOS 17 or later and an internet connection.</p></details>
+    <details><summary>Can I try it alone?</summary><p>Yes. Tap "Practice alone" and three practice players sit down with you.</p></details>
+    <details><summary>What if someone's phone dies?</summary><p>The host can tap that person and play their turn. Their chips are kept, and they can rejoin from the same phone.</p></details>
+    <details><summary>What if the host leaves?</summary><p>When the host is offline, anyone at the table can take over from the menu at the top right.</p></details>
+    <details><summary>We tapped the wrong thing. Now what?</summary><p>The host can undo recent moves from the menu at the top right.</p></details>
+
+    <div class="contact">
+      <h2>Contact</h2>
 <p><a href="https://github.com/SahilWikhe/feltly-site/issues">Write to us on GitHub</a>. Messages there are public.</p>
-<p><a href="privacy.html">Privacy policy</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap soft">For adults, for fun, with friends. <a href="privacy.html">Privacy policy</a></footer>
+
+<script>
+const chips = [[5, '#cc3836'], [25, '#218059'], [100, '#292b2e'], [500, '#6e479e']];
+const draw = ([value, fill], label) => `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="${fill}"/>
+<circle cx="50" cy="50" r="43.5" fill="none" stroke="#faf7f0" stroke-width="13" stroke-dasharray="11.62 22.55" stroke-dashoffset="5.8"/>
+<circle cx="50" cy="50" r="31" fill="none" stroke="#faf7f0" stroke-opacity=".45" stroke-width="1.8"/>
+<circle cx="50" cy="50" r="49.3" fill="none" stroke="${label ? '#000' : '#fff'}" stroke-opacity="${label ? .16 : .35}" stroke-width="1.6"/>${label ? `<text x="50" y="51">${value}</text>` : ''}</svg>`;
+const pile = document.querySelector('.pile'), pot = document.querySelector('output'), clear = document.querySelector('.clear');
+let amount = 0;
+
+function show() {
+  pot.textContent = amount.toLocaleString('en-US');
+  clear.hidden = !amount;
+  let left = amount;
+  pile.innerHTML = [...chips].reverse().map((chip) => {
+    const count = Math.min(Math.floor(left / chip[0]), 8);
+    left %= chip[0];
+    return count ? `<span>${Array.from({ length: count }, (_, i) => draw(chip).replace('<svg', `<svg style="translate:0 ${-i * 13}%"`)).join('')}</span>` : '';
+  }).join('');
+}
+
+for (const chip of chips) {
+  const button = document.createElement('button');
+  button.innerHTML = draw(chip, true);
+  button.setAttribute('aria-label', `Bet ${chip[0]}`);
+  button.onclick = () => {
+    amount = Math.min(amount + chip[0], 99995);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return show();
+    const from = button.getBoundingClientRect(), to = pile.getBoundingClientRect();
+    const flying = document.createElement('div');
+    flying.innerHTML = draw(chip);
+    flying.style.cssText = `position:fixed;pointer-events:none;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.width}px`;
+    document.body.append(flying);
+    const x = to.left + to.width / 2 - from.left - from.width / 2, y = to.bottom - from.top - from.width * .75;
+    flying.animate([{ transform: 'none' }, { transform: `translate(${x}px, ${y}px) rotate(200deg) scale(.5)` }], { duration: 380, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    setTimeout(() => { flying.remove(); show(); }, 370);
+  };
+  document.querySelector('.chips').append(button);
+}
+clear.onclick = () => { amount = 0; show(); };
+amount = 655;
+show();
+</script>
 </body>
 </html>
