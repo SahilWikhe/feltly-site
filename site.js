@@ -3,6 +3,7 @@
    With Reduce Motion on, each slot simply shows its own content and nothing below "The shape" runs. */
 const $ = (selector, from = document) => from.querySelector(selector), $$ = (selector, from = document) => [...from.querySelectorAll(selector)];
 const clamp = (x, low = 0, high = 1) => Math.min(Math.max(x, low), high), mix = (a, b, t) => a + (b - a) * t;
+let live = false; // true once the shape is moving
 const count = (n) => n.toLocaleString('en-US');
 
 // ---- Art from the app ----
@@ -46,17 +47,48 @@ const hats = {
 };
 const people = { You: [285, 'beanie'], Ava: [98, 'cap'], Leo: [215, 'fedora'], Mia: [5, 'shades'] };
 const person = (name) => {
-  const [hue, hat] = people[name];
-  return `<svg viewBox="0 0 46 44" aria-hidden="true"><path d="M3 46a20 15 0 0 1 40 0z" fill="hsl(${hue} 32% 54%)"/><circle cx="23" cy="18" r="11" fill="hsl(${hue} 60% 90%)"/>
-<g fill="hsl(${hue} 40% 25%)"><circle cx="19" cy="18" r="1.4"/><circle cx="27" cy="18" r="1.4"/></g><g fill="hsl(${hue} 36% 34%)">${hats[hat]}</g></svg>`;
+  const [hue, hat] = people[name], id = `p${hue}`;
+  return `<svg viewBox="0 0 46 44" aria-hidden="true"><defs>
+<radialGradient id="${id}h" cx=".36" cy=".3" r=".8"><stop stop-color="hsl(${hue} 70% 95%)"/><stop offset=".6" stop-color="hsl(${hue} 52% 86%)"/><stop offset="1" stop-color="hsl(${hue} 34% 62%)"/></radialGradient>
+<radialGradient id="${id}b" cx=".36" cy=".15" r=".9"><stop stop-color="hsl(${hue} 40% 66%)"/><stop offset="1" stop-color="hsl(${hue} 36% 36%)"/></radialGradient>
+<radialGradient id="${id}t" cx=".36" cy=".2" r=".9"><stop stop-color="hsl(${hue} 34% 46%)"/><stop offset="1" stop-color="hsl(${hue} 40% 20%)"/></radialGradient></defs>
+<path d="M3 46a20 15 0 0 1 40 0z" fill="url(#${id}b)"/><circle cx="23" cy="18" r="11" fill="url(#${id}h)"/>
+<g fill="hsl(${hue} 40% 20%)"><circle cx="19" cy="18" r="1.4"/><circle cx="27" cy="18" r="1.4"/></g><g fill="#f0837a" opacity=".7"><circle cx="15.8" cy="21.4" r="1.5"/><circle cx="30.2" cy="21.4" r="1.5"/></g>
+<path d="M20.6 22.6q2.4 2 4.8 0" fill="none" stroke="hsl(${hue} 40% 20%)" stroke-width=".9" stroke-linecap="round"/><g fill="url(#${id}t)">${hats[hat]}</g></svg>`;
 };
-function pile(amount) {
-  let left = amount;
-  return [500, 100, 25, 5].map((value) => {
-    const n = Math.min(Math.floor(left / value), 8);
-    left %= value;
-    return n ? `<span>${Array.from({ length: n }, (_, i) => chipArt(value).replace('<svg', `<svg style="translate:0 ${-i * 13}%"`)).join('')}</span>` : '';
+// Chips standing on the table, drawn from the height of the seat's camera. Only the top chip needs its full face.
+const R = 20, DEEP = 13, THICK = 5;
+function stand(piles) {
+  const wide = Math.max(...piles.map((p) => Math.abs(p.x))) + R + 3, high = Math.max(...piles.map((p) => p.n * THICK + 2 * DEEP - p.y)) + 2;
+  const dot = (x, y, angle) => `${(x + R * Math.cos(angle)).toFixed(1)} ${(y + DEEP * Math.sin(angle)).toFixed(1)}`;
+  const art = [...piles].sort((a, b) => a.y - b.y).map(({ value, n, x: left, y: front }) => {
+    const chip = chips[value], base = front - DEEP;
+    let out = `<ellipse cx="${left + 3}" cy="${base + 1.5}" rx="${R + 3}" ry="${DEEP + 1.5}" fill="#000" opacity=".28"/>`;
+    for (let i = 0; i < n; i++) {
+      const x = left + Math.sin(i * 2.4 + value) * .7, y = base - (i + 1) * THICK, turn = Math.sin(i * 1.7 + value) * .5;
+      out += `<path fill="${chip.fill}" d="M${x - R} ${y}v${THICK}A${R} ${DEEP} 0 0 0 ${x + R} ${y + THICK}v${-THICK}z"/>`;
+      for (let k = 0; k < chip.ring; k++) for (const [at, half, color] of chip.marks) {
+        const middle = ((k * 2 * Math.PI / chip.ring + at + turn) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), from = Math.max(middle - half, 0), to = Math.min(middle + half, Math.PI);
+        if (to > from) out += `<path fill="${color}" d="M${dot(x, y, from)}L${dot(x, y, to)}L${dot(x, y + THICK, to)}L${dot(x, y + THICK, from)}z"/>`;
+      }
+      out += `<path fill="none" stroke="#000" stroke-opacity=".34" stroke-width=".8" d="M${x - R} ${y + THICK}A${R} ${DEEP} 0 0 0 ${x + R} ${y + THICK}"/>`;
+      out += i < n - 1 ? `<ellipse cx="${x}" cy="${y}" rx="${R}" ry="${DEEP}" fill="${chip.fill}"/>`
+        : `<g transform="translate(${x - R} ${y - DEEP}) scale(${R / 50} ${DEEP / 50})">${chipArt(value).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`;
+    }
+    return `<g>${out}<path fill="url(#round)" d="M${left - R - 1} ${base - n * THICK}v${n * THICK}A${R + 1} ${DEEP} 0 0 0 ${left + R + 1} ${base}v${-n * THICK}A${R + 1} ${DEEP} 0 0 1 ${left - R - 1} ${base - n * THICK}"/></g>`;
   }).join('');
+  // As a picture, not as hundreds of live shapes, so the table can turn smoothly.
+  const drawing = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-wide} ${-high} ${2 * wide} ${high + 3}" width="${wide * 8}" height="${(high + 3) * 4}"><defs><linearGradient id="round"><stop stop-color="#000" stop-opacity=".12"/><stop offset=".3" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient></defs>${art}</svg>`;
+  return `<img alt="" decoding="sync" style="width:${wide / 16}em;height:${(high + 3) / 32}em" src="data:image/svg+xml,${encodeURIComponent(drawing)}">`;
+}
+// Every amount on the table is made of real chips that add up to it.
+const spots = [[-22, -11], [22, -11], [0, 0]];
+const heaps = {};
+const heapOf = (amount, stack) => amount ? heaps[amount + (stack ? 's' : '')] ??= makeHeap(amount, stack) : '';
+function makeHeap(amount, stack) {
+  const black = stack ? Math.max(0, Math.floor((amount - 190) / 100)) : Math.floor(amount / 100), rest = amount - black * 100;
+  const green = Math.min(stack ? 6 : 9, Math.floor(rest / 25)), piles = [[100, black], [25, green], [5, (rest - green * 25) / 5]].filter(([, n]) => n);
+  return stand(piles.map(([value, n], i) => ({ value, n, x: piles.length === 1 ? 0 : spots[i][0], y: piles.length < 3 ? 0 : spots[i][1] })));
 }
 
 // ---- What the shape shows ----
@@ -70,42 +102,59 @@ const corner = `<div class="corner">A${symbol('spade')}</div>`;
 view.card.innerHTML = `<div class="line"></div>${corner}${corner}${symbol('spade', 'class="pip"')}`;
 view.code.innerHTML = `<small>Table code</small><div class="letters">${[...'QERND'].map((letter) => `<span>${letter}</span>`).join('')}</div>
 <div class="friends">${Object.keys(people).map((name) => `<div class="friend">${person(name)}<b>${name}</b></div>`).join('')}</div>`;
-view.felt.innerHTML = '<div class="pile"></div><div class="pot"></div><div class="street"></div><div class="print">Feltly</div>';
-$('.around').innerHTML = `<div class="stitch"></div>${[['Ava', 1, 50], ['Leo', 50, 3], ['Mia', 99, 50], ['You', 50, 98]]
-  .map(([name, x, y]) => `<div class="seat" style="--x:${x}%;--y:${y}%">${person(name)}<b>${name}<i></i></b></div>`).join('')}`;
+view.felt.innerHTML = `<div class="emblem">${symbol('spade')}</div><div class="spot"></div><div class="print">Feltly</div>`;
+// Everything that lies on or stands around the table. [player, stack, bet, cards] as shares of the table's size.
+const table = $('.around');
+const places = { Ava: [[2, 38], [20, 43], [28, 58], [16, 63]], Leo: [[50, 3], [61, 18], [50, 25], [39, 15]], Mia: [[98, 38], [80, 43], [72, 58], [84, 63]], You: [[50, 101], [26, 90], [50, 73], [73, 87]] };
+const at = ([x, y]) => `left:${x}%;top:${y}%`;
+table.innerHTML = '<div class="rail"></div>'.repeat(4) + '<div class="dealer" style="left:84%;top:76%">D</div>'
+  + Object.entries(places).map(([name, [seat, stack, bet, hold]]) => `<div class="hold" data-name="${name}" style="${at(hold)}"><i></i><i></i></div>
+<div class="stand seat${name === 'You' ? ' you-seat' : ''}" data-name="${name}" style="${at(seat)}">${name === 'You' ? '' : person(name)}<b>${name}<i></i></b></div>
+<div class="stand stack" data-name="${name}" style="${at(stack)}"></div><div class="stand bet" data-name="${name}" style="${at(bet)}"></div>`).join('')
+  + '<div class="stand pile" style="left:50%;top:41%"></div><div class="stand total" style="left:50%;top:67%"><div class="pot"></div><div class="street"></div></div>';
+const part = (kind, name) => $(`.${kind}[data-name=${name}]`, table);
 view.icon.innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="51.5" r="33" fill="#0003"/><circle cx="50" cy="50" r="33" fill="#ecebe3"/>
 <circle cx="50" cy="50" r="29.2" fill="none" stroke="#4d5c70" stroke-width="7.6" stroke-dasharray="7.6 15.33" stroke-dashoffset="3.8"/>
 <circle cx="50" cy="50" r="21.5" fill="none" stroke="#4d5c70" stroke-opacity=".5" stroke-width="1"/><path transform="translate(35.6 35.6) scale(1.2)" fill="#23262a" d="${suit.spade}"/></svg>`;
 
-// One real hand: 5/10 blinds, 1,000 each. Every row adds up to 4,000.
+// One real hand: 5/10 blinds, 1,000 each. Stacks and pot of every row add up to 4,000. The pot counts the bets, as in the app.
 const names = ['Ava', 'Leo', 'Mia', 'You'];
 const hand = [
-  ['Before the flop', 15, [995, 990, 1000, 1000], 'Mia'],
-  ['Before the flop', 25, [995, 990, 990, 1000], 'You'],
-  ['Before the flop', 35, [995, 990, 990, 990], 'Ava'],
-  ['Deal the flop', 40, [990, 990, 990, 990]],
-  ['The flop', 40, [990, 990, 990, 990], 'Ava'],
-  ['The flop', 140, [890, 990, 990, 990], 'Leo'],
-  ['The flop', 140, [890, 990, 990, 990], 'Mia', 'Leo'],
-  ['The flop', 240, [890, 990, 890, 990], 'You', 'Leo'],
+  ['Before the flop', 15, [995, 990, 1000, 1000], [5, 10, 0, 0], 'Mia'],
+  ['Before the flop', 25, [995, 990, 990, 1000], [5, 10, 10, 0], 'You'],
+  ['Before the flop', 35, [995, 990, 990, 990], [5, 10, 10, 10], 'Ava'],
+  ['Deal the flop', 40, [990, 990, 990, 990], [0, 0, 0, 0]],
+  ['The flop', 40, [990, 990, 990, 990], [0, 0, 0, 0], 'Ava'],
+  ['The flop', 140, [890, 990, 990, 990], [100, 0, 0, 0], 'Leo'],
+  ['The flop', 140, [890, 990, 990, 990], [100, 0, 0, 0], 'Mia', 'Leo'],
+  ['The flop', 240, [890, 990, 890, 990], [100, 0, 100, 0], 'You', 'Leo'],
 ];
 let step = -1;
+const shownBets = {};
 function showHand(next) {
   if (next === step) return;
   step = next;
-  const [street, pot, stacks, turn, folded] = hand[step];
-  $('.street', view.felt).textContent = street;
-  $('.pot', view.felt).textContent = count(pot);
-  $('.pile', view.felt).innerHTML = pile(pot);
-  $$('.seat').forEach((seat) => {
-    const name = seat.querySelector('b').firstChild.data;
-    seat.querySelector('i').textContent = count(stacks[names.indexOf(name)]);
-    seat.classList.toggle('on', name === turn);
+  const [street, pot, stacks, bets, turn, folded] = hand[step];
+  $('.street', table).textContent = street;
+  $('.pot', table).textContent = count(pot);
+  $('.pile', table).innerHTML = heapOf(pot - bets.reduce((a, b) => a + b));
+  names.forEach((name, i) => {
+    const seat = part('seat', name), bet = part('bet', name), was = shownBets[name] ?? 0;
+    $('i', seat).textContent = count(stacks[i]);
+    seat.classList.toggle('turn-now', name === turn);
     seat.classList.toggle('out', name === folded);
+    part('hold', name).classList.toggle('gone', name === folded);
+    part('stack', name).innerHTML = heapOf(stacks[i], true);
+    if (bets[i] === was) return;
+    shownBets[name] = bets[i];
+    const [, home, front] = places[name], slide = (from, to, fade) => bet.animate([{ left: `${from[0]}%`, top: `${from[1]}%`, opacity: 1 }, { left: `${to[0]}%`, top: `${to[1]}%`, opacity: fade ? 0 : 1 }], { duration: 420, easing: 'cubic-bezier(.25,.8,.3,1)' });
+    bet.getAnimations().forEach((move) => move instanceof CSSTransition || move.cancel());
+    if (bets[i]) { bet.innerHTML = heapOf(bets[i]); if (live && !was) slide(home, front); }
+    else if (live) slide(front, [50, 41], true).onfinish = () => { if (!shownBets[name]) bet.innerHTML = ''; };
+    else bet.innerHTML = '';
   });
+  $('.spot', view.felt).classList.toggle('lit', turn === 'You');
 }
-showHand(hand.length - 1);
-
 // Your turn on that flop: 100 to call, 990 behind. What you bet here is the pot in the next scenes.
 let raiseTo = null, folded = false, tapped = [], winner = null;
 const potNow = () => folded ? 240 : raiseTo >= 200 ? 240 + raiseTo + raiseTo - 100 : 340;
@@ -172,8 +221,9 @@ function toss(button, value) {
   chip.animate([{ transform: 'none' }, { transform: `translate(${x * .6}px, ${y - 46}px) rotate(200deg) scale(.8)`, offset: .55 }, { transform: `translate(${x}px, ${y}px) rotate(360deg) scale(${34 / a.width})` }],
     { duration: 420, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => chip.remove();
 }
-let live = false, picked = false, goNext = () => {};
+let picked = false, goNext = () => {};
 showBet();
+showHand(hand.length - 1);
 
 // ---- The shape ----
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -186,9 +236,9 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
   const layer = document.createElement('div');
   layer.id = 'layer';
-  layer.innerHTML = `<div id="shape"><div class="floor"></div><div class="rear">${chipArt(100, false)}</div>${'<div class="edge"></div>'.repeat(9)}<div class="body"></div><div class="shine"></div></div>`;
+  layer.innerHTML = `<div id="shape"><div class="floor"></div><div class="rear">${chipArt(100, false)}</div>${'<div class="edge"><i></i></div>'.repeat(10)}<div class="body"></div><div class="shine"></div></div>`;
   document.body.append(layer);
-  const shape = $('#shape'), body = $('.body', shape), edges = $$('.edge', shape), rear = $('.rear', shape), shine = $('.shine', shape), glow = $('.glow'), paper = $('.paper');
+  const shape = $('#shape'), body = $('.body', shape), edges = $$('.edge', shape), rear = $('.rear', shape), shine = $('.shine', shape), floor = $('.floor', shape), glow = $('.glow'), paper = $('.paper');
   const content = slots.map((slot) => $$(':scope > .view, :scope > .around', slot));
   content.flat().forEach((element) => (element.classList.contains('around') ? shape : body).append(element));
   document.documentElement.classList.add('live');
@@ -265,6 +315,14 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     if (i === 6 && !picked) { const pick = p > .45 ? inHand()[0] : null; if (pick !== winner) { winner = pick; showWinner(); } }
   }
 
+  const written = new Map();
+  function put(element, name, value) {
+    let known = written.get(element);
+    if (!known) written.set(element, known = {});
+    if (known[name] !== value) element.style[name] = known[name] = value;
+  }
+  const ink = (color) => `oklab(${color.map((part) => part.toFixed(3)).join(' ')})`, standing = $$('.stand', table);
+
   function frame(now) {
     const dt = clamp((now - last) / 1000, .001, .05);
     last = now;
@@ -289,29 +347,37 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     scroll = scrollY;
     scrollSpeed = mix(scrollSpeed, moved / dt, 1 - Math.exp(-dt * 12));
     const stretch = i === 8 ? 0 : clamp(Math.abs(scrollSpeed) / 5200, 0, .07);
-    const w = Math.max(w0 * (1 - stretch * .6), 8), h = Math.max(h0 * (1 + stretch), 8);
+    const w = Math.max(w0, 8), h = Math.max(h0, 8);
 
     if (held === null) { spinSpeed += ((spinGoal - spin) * 42 - spinSpeed * 7.5) * dt; spin += spinSpeed * dt; }
     lean = lean.map((value, k) => mix(value, pointer[k], 1 - Math.exp(-dt * 6)));
-    const calm = i === 8 ? 0 : 1, side = wide < 832 ? 0 : [-15, -9, 5, -4, 0, -4, 4, 0, 0, 0][i], sway = i === 0 ? Math.sin(now / 1500) : 0;
-    tilt[0] = mix(tilt[0], calm * ((i === 0 ? 11 : i === 4 ? 16 : 4) + sway * 3 - lean[1] * 9 - clamp(speed[1] / 160, -16, 16)), 1 - Math.exp(-dt * 9));
-    tilt[1] = mix(tilt[1], calm * ((i === 0 ? -17 : side) + Math.cos(now / 1900) * (i === 0 ? 5 : 0) + lean[0] * 11 + clamp(speed[0] / 110, -26, 26)), 1 - Math.exp(-dt * 9));
-    tilt[2] = mix(tilt[2], i === 0 ? p * 150 : i === 1 ? mix(-9, 7, p) : 0, 1 - Math.exp(-dt * 8));
+    const calm = i === 8 ? 0 : 1, turned = wide < 832 ? 0 : [-15, -9, 5, -4, 0, -4, 4, 0, 0, 0][i], sway = i === 0 ? Math.sin(now / 1500) : 0;
+    tilt[0] = mix(tilt[0], calm * ((i === 0 ? 11 : i === 4 ? mix(26, 50, 1 - (1 - clamp(p / .3)) ** 3) : 4) + sway * 3 - lean[1] * 9 - clamp(speed[1] / 160, -16, 16)), 1 - Math.exp(-dt * 9));
+    tilt[1] = mix(tilt[1], calm * ((i === 0 ? -17 : turned) + Math.cos(now / 1900) * (i === 0 ? 5 : 0) + lean[0] * 11 + clamp(speed[0] / 110, -26, 26)), 1 - Math.exp(-dt * 9));
+    tilt[2] = mix(tilt[2], i === 0 ? p * 150 : i === 1 ? mix(-9, 7, p) : i === 4 ? mix(12, -7, p) : 0, 1 - Math.exp(-dt * 8));
 
-    shape.style.width = `${w}px`; shape.style.height = `${h}px`;
-    shape.style.borderRadius = `${Math.min(r, w / 2, h / 2)}px`;
-    shape.style.transform = `translate3d(${x - w / 2}px, ${y - h / 2}px, 0) rotateX(${tilt[0]}deg) rotateY(${tilt[1] + spin}deg) rotateZ(${tilt[2]}deg)`;
-    shape.style.setProperty('--side', `oklab(${(rim > 8 ? rimColor[0] : fill[0]) * .72} ${(rim > 8 ? rimColor : fill)[1]} ${(rim > 8 ? rimColor : fill)[2]})`);
-    shape.style.setProperty('--chip', chipness);
-    const deep = Math.max(thick, 0);
-    edges.forEach((edge, k) => { edge.style.transform = `translateZ(${-deep * (1 - k / edges.length)}px)`; });
-    rear.style.transform = `translateZ(${-deep - .5}px) rotateY(180deg)`;
-    shine.style.transform = 'translateZ(.5px)';
-    shine.style.opacity = i === 8 ? .25 : 1;
-    body.style.background = `oklab(${fill.join(' ')})`;
-    body.style.border = `${Math.max(rim, 0)}px solid oklab(${rimColor.join(' ')})`;
-    glow.style.transform = `translate(${x}px, ${clamp(y, 0, tall) * .8}px)`;
-    paper.style.transform = `translateY(${-(scrollY * .12) % 160}px)`;
+    // Only what changed is written, and straight on the element it belongs to. That keeps phones smooth.
+    const side = rim > 8 ? rimColor : fill, corner = `${Math.min(r, w / 2, h / 2).toFixed(1)}px`, deep = Math.max(thick, 0);
+    put(shape, 'width', `${w.toFixed(1)}px`); put(shape, 'height', `${h.toFixed(1)}px`); put(shape, 'borderRadius', corner);
+    put(shape, 'transform', `translate3d(${(x - w / 2).toFixed(2)}px, ${(y - h / 2).toFixed(2)}px, 0) rotateX(${tilt[0].toFixed(2)}deg) rotateY(${(tilt[1] + spin).toFixed(2)}deg) rotateZ(${tilt[2].toFixed(2)}deg)${stretch > .002 ? ` scale(${(1 - stretch * .6).toFixed(3)}, ${(1 + stretch).toFixed(3)})` : ''}`);
+    const sideColor = ink([side[0] * .72, side[1], side[2]]), lowColor = ink([side[0] * .5, side[1] * .8, side[2] * .8]);
+    edges.forEach((edge, k) => {
+      const share = k / edges.length;
+      put(edge, 'transform', `translateZ(${(-deep * (1 - share)).toFixed(1)}px)`);
+      put(edge, 'background', share < .5 ? lowColor : sideColor);
+      put(edge.firstChild, 'opacity', chipness.toFixed(2)); put(edge.firstChild, 'display', chipness < .01 ? 'none' : 'block');
+    });
+    put(rear, 'opacity', chipness.toFixed(2));
+    put(rear, 'transform', `translateZ(${(-deep - .5).toFixed(1)}px) rotateY(180deg)`);
+    put(floor, 'transform', `translateZ(${(-deep - 40).toFixed(1)}px) translateY(16px)`);
+    put(shine, 'opacity', i === 8 ? .25 : i === 4 ? .5 : 1);
+    put(body, 'background', ink(fill));
+    put(body, 'border', `${Math.max(rim, 0).toFixed(1)}px solid ${ink(rimColor)}`);
+    put(glow, 'transform', `translate(${x.toFixed(1)}px, ${(clamp(y, 0, tall) * .8).toFixed(1)}px)`);
+    put(paper, 'transform', `translateY(${(-(scrollY * .12) % 160).toFixed(1)}px)`);
+    // People, stacks and numbers stand up: they turn back by exactly what the table is tilted.
+    if (i > 2 && i < 6) for (const thing of standing) put(thing, 'transform',
+      `translate(-50%, -100%) ${thing.classList.contains('seat') ? 'translateZ(16px) ' : ''}rotateZ(${(-tilt[2]).toFixed(2)}deg) rotateY(${(-tilt[1] - spin).toFixed(2)}deg) rotateX(${(-tilt[0]).toFixed(2)}deg)`);
 
     const busy = offset.some((value, k) => Math.abs(value) > (k < 7 ? .05 : .002)) || Math.abs(spinSpeed) > .5 || held !== null || Math.abs(scrollSpeed) > 4;
     if (busy) awake = now + 700;
