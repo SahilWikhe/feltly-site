@@ -3,372 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>document.documentElement.className = 'js';</script>
 <title>Feltly: poker chips on your phones</title>
 <meta name="description" content="Got a deck of cards but no poker chips? Feltly turns everyone's phone into their stack. You deal real cards, it keeps the chips.">
+<meta name="claude:search" content="Landing page for an iPhone app that replaces poker chips. One shape morphs from a poker chip into a card, a button, a table, a bet panel and the app icon as you scroll. Dark card room look, with a support section.">
+<meta name="theme-color" content="#070908">
 <meta property="og:title" content="Feltly">
-<meta property="og:description" content="You bring the cards. Your phones are the chips.">
+<meta property="og:description" content="You got the cards? We got the chips.">
 <meta property="og:image" content="https://sahilwikhe.github.io/feltly-site/share.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<style>
-:root {
-  color-scheme: light dark;
-  --bg: light-dark(#f5f6f4, #0f1210); --surface: light-dark(#fff, #1a1e1b); --line: light-dark(#e0e4df, #272d29);
-  --text: light-dark(#141714, #f2f4f1); --soft: light-dark(#5b625d, #a0a8a2); --accent: light-dark(#17654a, #58c093);
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 1.0625rem/1.55 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
-a { color: var(--accent); }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
-.wrap { width: min(100% - 2.5rem, 62rem); margin-inline: auto; }
-h1, h2 { line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; margin: 0; }
-h1 { font-size: clamp(2.6rem, 8vw, 4.75rem); }
-h2 { font-size: clamp(1.7rem, 4vw, 2.4rem); }
-p { margin: .8rem 0 0; text-wrap: pretty; }
-.soft { color: var(--soft); }
-
-header { display: flex; align-items: center; gap: .6rem; padding-block: 1.1rem; }
-header img { border-radius: 9px; }
-header strong { font-size: 1.2rem; margin-right: auto; }
-header a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .5rem; text-decoration: none; font-weight: 600; }
-
-.hero { text-align: center; padding-top: clamp(1rem, 2.5vw, 2rem); }
-.hero > p { font-size: 1.2rem; max-width: 34rem; margin-inline: auto; }
-.soon { display: block; margin-top: 1rem; color: var(--accent); font-size: 1.1rem; font-weight: 700; }
-
-.table { --w: 84px; position: relative; margin: clamp(4.2rem, 6vw, 4.8rem) auto 0; width: min(100% - 3rem, 41rem); aspect-ratio: 2 / 1; border-radius: 999px; padding: clamp(14px, 3vw, 26px);
-  background: linear-gradient(#7a5237, #4a2e1d 55%, #33200f); box-shadow: inset 0 1px 0 #ffffff59, 0 24px 50px -18px #0008; }
-.felt { position: relative; height: 100%; border-radius: inherit; border: 1.5px solid #b08d4e; background: radial-gradient(#17634a, #115040 60%, #0a382b);
-  box-shadow: inset 0 6px 22px #0007; display: grid; place-content: center; justify-items: center; color: #fff; }
-.felt::before { content: ""; position: absolute; inset: clamp(10px, 2.4vw, 20px); border: 1.5px solid #ffffff2e; border-radius: inherit; }
-.cards { display: flex; gap: 5px; height: 56px; perspective: 500px; }
-.card { width: 40px; height: 56px; border-radius: 6px; background: #fdfcf8; color: #23262a; display: grid; place-content: center; font-weight: 700; font-size: 1.05rem; line-height: 1.05; text-align: center; box-shadow: 0 2px 5px #0006; }
-.slot { background: none; box-shadow: inset 0 0 0 1.5px #ffffff24; }
-.card.red { color: #c53331; }
-.back { position: fixed; z-index: 5; width: 22px; height: 31px; border-radius: 4px; border: 2px solid #fdfcf8; background: repeating-linear-gradient(45deg, #cc3836 0 3px, #a92a28 3px 6px); pointer-events: none; }
-.pile { display: flex; align-items: end; justify-content: center; gap: 6px; height: 48px; margin-top: 6px; }
-.pile span { position: relative; width: 28px; aspect-ratio: 1; }
-.pile svg { position: absolute; inset: 0; filter: drop-shadow(0 1px .5px #0005); }
-.pot { font-size: clamp(2.6rem, 7vw, 4rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.stage { font-size: 1rem; color: #ffffffc9; }
-
-.seat { position: absolute; left: var(--x); top: var(--y); width: var(--w); translate: -50% -50%; text-align: center; color: var(--text); }
-.seat svg { width: 46px; height: 44px; margin: -30px auto 0; position: relative; bottom: -1px; overflow: hidden; }
-.seat b { display: block; padding: .3rem .2rem; border-radius: 12px; background: var(--surface); box-shadow: 0 2px 8px #0004; font-size: .95rem; font-weight: 600; transition: background .3s, color .3s, box-shadow .3s; }
-.seat.turn b { background: #f2c45c; color: #2b1f06; box-shadow: 0 0 0 4px #f2c45c55, 0 0 24px #f2c45c88; }
-.seat:nth-child(1) { --x: 1%; --y: 50%; } .seat:nth-child(2) { --x: 21%; --y: 5%; } .seat:nth-child(3) { --x: 50%; --y: 1%; }
-.seat:nth-child(4) { --x: 79%; --y: 5%; } .seat:nth-child(5) { --x: 99%; --y: 50%; }
-
-.chips { display: flex; justify-content: center; gap: clamp(.7rem, 3vw, 1.5rem); margin-top: 1.8rem; }
-.chips button { appearance: none; border: 0; padding: 0; background: none; width: clamp(60px, 16vw, 78px); aspect-ratio: 1; border-radius: 50%; cursor: pointer; transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
-.chips button:hover { transform: translateY(-6px) rotate(20deg); }
-.chips button:active { transform: scale(.92); }
-.chips button:focus-visible { border-radius: 50%; }
-.flying { position: fixed; z-index: 6; pointer-events: none; }
-svg { display: block; width: 100%; height: 100%; overflow: visible; }
-svg text { font: 700 27px ui-rounded, "SF Pro Rounded", system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; fill: #faf7f0; }
-.hint { font-size: 1rem; }
-.watch { margin: .6rem 0 0 -1rem; }
-.pause { appearance: none; border: 0; background: none; color: var(--accent); font: inherit; font-size: 1rem; font-weight: 600; min-height: 44px; padding-inline: 1rem; cursor: pointer; }
-.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-.roll { position: relative; height: 54px; margin-top: clamp(3rem, 7vw, 5rem); border-bottom: 2px solid var(--line); }
-.roll div { position: absolute; bottom: 0; left: 0; width: 52px; height: 52px; }
-.roll + .step { margin-top: clamp(3rem, 7vw, 5rem); }
-
-.step { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(2rem, 7vw, 6rem); margin-top: clamp(4rem, 10vw, 7rem); }
-.step.flip .shot { order: -1; }
-.step p { font-size: 1.15rem; max-width: 27rem; }
-.shot { justify-self: center; width: min(100%, 18.5rem); aspect-ratio: 1320 / 2868; border-radius: 42px; border: 8px solid #1b1e1c; overflow: hidden; background: #f5f6f4; box-shadow: 0 0 0 1px light-dark(#0000, #3a413c), 0 26px 50px -22px #0009; }
-.shot { position: relative; }
-.shot i { position: absolute; border-radius: 50%; }
-.shot img, .shot video { display: block; width: 100%; height: 100%; object-fit: cover; }
-
-.questions { margin-top: clamp(4.5rem, 11vw, 8rem); max-width: 42rem; }
-details { border-bottom: 1px solid var(--line); }
-details:first-of-type { margin-top: 1.4rem; border-top: 1px solid var(--line); }
-summary { padding: 1rem 0; font-weight: 600; cursor: pointer; }
-details p { margin: 0 0 1.1rem; color: var(--soft); }
-.questions h2 + p { margin-top: .8rem; }
-.contact { margin-top: 3rem; }
-footer { margin-top: 5rem; padding-block: 1.6rem 2.5rem; border-top: 1px solid var(--line); font-size: .95rem; }
-
-@media (max-width: 44rem) {
-  .table { --w: 70px; aspect-ratio: .84; width: min(100% - 2.2rem, 24rem); }
-  .seat:nth-child(1) { --x: 3%; --y: 70%; } .seat:nth-child(2) { --x: 4%; --y: 29%; } .seat:nth-child(3) { --x: 50%; --y: 1%; }
-  .seat:nth-child(4) { --x: 96%; --y: 29%; } .seat:nth-child(5) { --x: 97%; --y: 70%; }
-  .card { width: 33px; height: 46px; font-size: .9rem; } .cards { height: 46px; gap: 4px; }
-  .step { grid-template-columns: 1fr; gap: 1.8rem; text-align: center; }
-  .step p { margin-inline: auto; }
-  .step.flip .shot { order: 0; }
-  .watch { margin-left: 0; }
-  .shot { width: min(78%, 17rem); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .js h1 span { display: inline-block; animation: rise .8s cubic-bezier(.2, .9, .25, 1) backwards; animation-delay: calc(var(--i) * 90ms); }
-  .js .hero > p, .js .soon { animation: rise .8s .45s cubic-bezier(.2, .9, .25, 1) backwards; }
-  .js .table { animation: settle 1.1s .3s cubic-bezier(.2, .9, .25, 1) backwards; }
-  .js .chips button { animation: drop .7s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(.8s + var(--i) * 90ms); }
-  .card:not(.slot) { animation: flip .5s cubic-bezier(.3, .8, .3, 1) backwards; }
-  .seat svg { transition: translate .35s cubic-bezier(.3, 1.8, .5, 1); }
-  .seat.turn svg { translate: 0 -5px; }
-  .bump { animation: bump .3s; }
-  .js .step > div:first-child { opacity: 0; translate: 0 34px; transition: opacity .8s, translate .8s cubic-bezier(.2, .9, .25, 1); }
-  .js .shot { opacity: 0; transform: perspective(1200px) translateY(90px) rotateX(14deg) rotate(5deg); transition: opacity .7s .1s, transform 1.1s .1s cubic-bezier(.2, .9, .25, 1); }
-  .js .flip .shot { transform: perspective(1200px) translateY(90px) rotateX(14deg) rotate(-5deg); }
-  .js .step.in > div:first-child { opacity: 1; translate: 0; }
-  .js .step.in .shot { opacity: 1; transform: none; }
-  .in .tap { width: 26%; aspect-ratio: 1; translate: -50% -50%; border: 3px solid #fff; background: #fff5; animation: tap 3.2s 1.4s infinite backwards; }
-  details[open] p { animation: rise .35s; }
-}
-@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
-@keyframes settle { from { opacity: 0; transform: perspective(1100px) translateY(80px) rotateX(42deg) scale(.92); } }
-@keyframes drop { from { opacity: 0; transform: translateY(-70px) rotate(-180deg); } }
-@keyframes flip { from { transform: translateY(-26px) rotateY(180deg); opacity: 0; } }
-@keyframes bump { 40% { transform: scale(1.12); } }
-@keyframes tap { 0% { scale: .2; opacity: 0; } 15% { scale: .45; opacity: 1; } 45%, 100% { scale: 1.1; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .chips button { transition: none; } .hero .pause, .roll { display: none; } }
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
-<header class="wrap">
-  <img src="icon.png" width="36" height="36" alt="">
+<a class="skip" href="#support">Skip to questions</a>
+<div class="room" aria-hidden="true"><div class="glow"></div><div class="paper"></div></div>
+
+<header>
   <strong>Feltly</strong>
-  <a href="#support">Support</a>
-  <a href="privacy.html">Privacy</a>
+  <nav><a href="#support">Support</a><a href="privacy.html">Privacy</a></nav>
 </header>
 
-<main class="wrap">
-  <section class="hero">
-    <h1><span style="--i:0">You</span> <span style="--i:1">bring</span> <span style="--i:2">the</span> <span style="--i:3">cards.</span></h1>
-    <p class="soft">Your phones are the chips. Feltly keeps every stack, bet and pot, so all you need for poker night is a deck.</p>
-    <span class="soon">Coming soon to iPhone</span>
-
-    <div class="table" aria-hidden="true">
-      <div class="felt">
-        <div class="cards"></div>
-        <div class="pile"></div>
-        <div class="pot">0</div>
-        <div class="stage"></div>
-      </div>
-      <div class="seats"></div>
-    </div>
-    <div class="chips"></div>
-    <p class="hint soft">Go on, tap a chip and get in the hand.</p>
-    <button class="pause">Pause the game</button>
-    <div class="hidden" aria-live="polite"></div>
-  </section>
-
-  <div>
-    <div class="roll" aria-hidden="true"><div></div></div>
-    <section class="step">
-      <div><h2>One code, everyone's in</h2>
-      <p class="soft">Start a table and read out five letters. Friends join in seconds, with no accounts. Then drag people around the table to match where they're really sitting.</p></div>
-      <div class="shot"><img src="lobby.jpg" width="720" height="1564" loading="lazy" alt="A Feltly table with six players and its five-letter code"><i class="tap" style="left:50%;top:92.4%"></i></div>
+<main>
+  <!-- Each .slot says where the shape is in that scene, how big, how round and what color (see site.css).
+       site.js moves every .view into the one shape and springs it from slot to slot. -->
+  <div class="story"><div class="stage">
+    <section class="scene hero" data-length=".9">
+      <h1><span>You got <br>the cards?</span> <span>We got <br>the chips.</span></h1>
+      <div class="slot chip"><div class="view"><button class="spin" aria-label="Spin the chip"></button></div></div>
+      <p class="lead">Poker night with one deck and your phones. <b>Coming soon to iPhone.</b></p>
     </section>
-    <div class="roll back-again" aria-hidden="true"><div></div></div>
-    <section class="step flip">
-      <div><h2>Deal real cards, tap to bet</h2>
-      <p class="soft">Everyone sees the pot, the stacks and whose turn it is. Blinds, the dealer button and minimum raises take care of themselves.</p>
-      <button class="pause watch">Pause the video</button></div>
-      <div class="shot"><video src="gameplay.mp4" poster="your-turn.jpg" width="540" height="1168" muted loop playsinline preload="none" aria-label="A real hand in Feltly: cards are dealt, players bet, everyone goes all in, and the winner collects 5,045 chips"></video></div>
-    </section>
-    <div class="roll" aria-hidden="true"><div></div></div>
-    <section class="step">
-      <div><h2>Tap who won</h2>
-      <p class="soft">Show your hands, tap the winner, and the chips move. Side pots and split pots come out right, and the host can undo a slip.</p></div>
-      <div class="shot"><img src="winner.jpg" width="720" height="1564" loading="lazy" alt="Choosing the winner of a pot of 4,030 chips"><i class="tap" style="left:50%;top:92.6%"></i></div>
-    </section>
-  </div>
 
-  <section class="questions" id="support">
-    <h2>Questions</h2>
-    <details><summary>Does it use real money?</summary><p>No. Chips are only points. They can't be bought, sold or cashed out.</p></details>
-    <details><summary>How many people can play?</summary><p>Up to 10 at one table. Everyone needs an iPhone with iOS 17 or later and an internet connection.</p></details>
-    <details><summary>Can I try it alone?</summary><p>Yes. Tap "Practice alone" and three practice players sit down with you.</p></details>
-    <details><summary>What if someone's phone dies?</summary><p>The host can tap that person and play their turn. Their chips are kept, and they can rejoin from the same phone.</p></details>
-    <details><summary>What if the host leaves?</summary><p>When the host is offline, anyone at the table can take over from the menu at the top right.</p></details>
-    <details><summary>We tapped the wrong thing. Now what?</summary><p>The host can undo recent moves from the menu at the top right.</p></details>
+    <section class="scene" data-length=".8">
+      <div class="words"><h2>Deal real cards</h2><p>Shuffle, deal and bluff like always. Feltly never sees a card. It only replaces the chips.</p></div>
+      <div class="slot card"><div class="view" aria-hidden="true"></div></div>
+    </section>
 
-    <div class="contact">
-      <h2>Contact</h2>
-<p>Email <a href="mailto:thehillwind@gmail.com">thehillwind@gmail.com</a>.</p>
+    <section class="scene flip" data-length=".6">
+      <div class="words"><h2>Start with one tap</h2><p>Type a name and open a table. There are no accounts.</p></div>
+      <div class="slot start"><div class="view"><button class="next">New table</button></div></div>
+    </section>
+
+    <section class="scene" data-length="1.1">
+      <div class="words"><h2>One code, everyone’s in</h2><p>Read out five letters and friends sit down in seconds. Up to 10 can play.</p></div>
+      <div class="slot code"><div class="view" aria-hidden="true"></div></div>
+    </section>
+
+    <section class="scene flip" data-length="1.5">
+      <div class="words"><h2>Every chip, kept for you</h2><p>The pot, the stacks, the blinds and whose turn it is stay right on every phone.</p></div>
+      <div class="slot felt"><div class="view" aria-hidden="true"></div><div class="around" aria-hidden="true"></div></div>
+    </section>
+
+    <section class="scene" data-length="1">
+      <div class="words"><h2>It’s on you</h2><p>Go on, tap some chips. Build a bet one by one, or push it all in.</p></div>
+      <div class="slot turn"><div class="view"></div></div>
+    </section>
+
+    <section class="scene flip" data-length=".9">
+      <div class="words"><h2>Tap who won</h2><p>Show your hands and tap the winner. Side pots and split pots come out right.</p></div>
+      <div class="slot won"><div class="view"></div></div>
+    </section>
+
+    <section class="scene last" data-length=".7">
+      <div class="words"><h2>Then deal again</h2><p>The chips find their new owner, and the next hand is ready. The host can undo a slip.</p></div>
+      <div class="slot prize"><div class="view" aria-hidden="true"></div></div>
+    </section>
+  </div></div>
+
+  <section class="slot questions" id="support">
+    <div class="inside">
+      <h2>Questions</h2>
+      <details><summary>Does it use real money?</summary><p>No. Chips are only points. They can’t be bought, sold or cashed out.</p></details>
+      <details><summary>How many people can play?</summary><p>Up to 10 at one table. Everyone needs an iPhone with iOS 17 or later and an internet connection.</p></details>
+      <details><summary>Can I try it alone?</summary><p>Yes. Tap “Practice alone” and three practice players sit down with you.</p></details>
+      <details><summary>What if someone’s phone dies?</summary><p>The host can tap that person and play their turn. Their chips are kept, and they can rejoin from the same phone.</p></details>
+      <details><summary>What if the host leaves?</summary><p>When the host is offline, anyone at the table can take over from the menu at the top right.</p></details>
+      <details><summary>We tapped the wrong thing. Now what?</summary><p>The host can undo recent moves from the menu at the top right.</p></details>
+      <h2 class="contact">Contact</h2>
+      <p>Email <a href="mailto:thehillwind@gmail.com">thehillwind@gmail.com</a>.</p>
     </div>
   </section>
 </main>
 
-<footer class="wrap soft">For adults, for fun, with friends. <a href="privacy.html">Privacy policy</a></footer>
-
-<script>
-const chips = [[5, '#cc3836'], [25, '#218059'], [100, '#292b2e'], [500, '#6e479e']];
-const draw = ([value, fill], label) => `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="${fill}"/>
-<circle cx="50" cy="50" r="43.5" fill="none" stroke="#faf7f0" stroke-width="13" stroke-dasharray="11.62 22.55" stroke-dashoffset="5.8"/>
-<circle cx="50" cy="50" r="31" fill="none" stroke="#faf7f0" stroke-opacity=".45" stroke-width="1.8"/>
-<circle cx="50" cy="50" r="49.3" fill="none" stroke="${label ? '#000' : '#fff'}" stroke-opacity="${label ? .16 : .35}" stroke-width="1.6"/>${label ? `<text x="50" y="51">${value}</text>` : ''}</svg>`;
-const $ = (selector) => document.querySelector(selector), wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const pile = $('.pile'), pot = $('.pot'), stage = $('.stage'), cards = $('.cards'), said = $('[aria-live]');
-let amount = 0, hand = 0, youBet = false, paused = false, seen = true;
-
-function show() {
-  pot.textContent = amount.toLocaleString('en-US');
-  let left = amount;
-  pile.innerHTML = [...chips].reverse().map((chip) => {
-    const count = Math.min(Math.floor(left / chip[0]), 8);
-    left %= chip[0];
-    return count ? `<span>${Array.from({ length: count }, (_, i) => draw(chip).replace('<svg', `<svg style="translate:0 ${-i * 13}%"`)).join('')}</span>` : '';
-  }).join('');
-}
-
-// The people, drawn like the ones in the app.
-const hats = {
-  beanie: '<circle cx="23" cy="3" r="3"/><path d="M12 13a11 10 0 0 1 22 0z"/>',
-  cap: '<path d="M12 13a11 9 0 0 1 22 0h7v3H12z"/>',
-  shades: '<path d="M12 11a11 9 0 0 1 22 0z"/><path d="M13 16h20v2h-1a4.5 4.5 0 0 1-8 0h-2a4.5 4.5 0 0 1-8 0h-1z"/>',
-  fedora: '<path d="M15 11l2-8h12l2 8h8v3H7v-3z"/>',
-  phones: '<path d="M11 20a12 12 0 0 1 24 0" fill="none" stroke="currentColor" stroke-width="3"/><rect x="8" y="16" width="5" height="9" rx="2.5"/><rect x="33" y="16" width="5" height="9" rx="2.5"/>',
-};
-const people = [['Ava', 285, 'shades'], ['Leo', 8, 'beanie'], ['Mia', 215, 'cap'], ['Noah', 190, 'fedora'], ['Zoe', 155, 'phones']];
-const seats = people.map(([name, hue, hat]) => {
-  const seat = document.createElement('div');
-  seat.className = 'seat';
-  seat.innerHTML = `<svg viewBox="0 0 46 44"><path d="M3 46a20 15 0 0 1 40 0z" fill="hsl(${hue} 32% 54%)"/><circle cx="23" cy="18" r="11" fill="hsl(${hue} 60% 90%)"/>
-<g fill="hsl(${hue} 40% 25%)"><circle cx="19" cy="18" r="1.4"/><circle cx="27" cy="18" r="1.4"/></g><g fill="hsl(${hue} 36% 32%)" color="hsl(${hue} 36% 32%)">${hats[hat]}</g></svg><b>${name}</b>`;
-  $('.seats').append(seat);
-  return seat;
-});
-
-function fly(piece, from, to, ms, end) {
-  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), w = piece.offsetWidth || 30;
-  const x = a.left + a.width / 2 - w / 2, y = a.top + a.height / 2 - w / 2;
-  Object.assign(piece.style, { left: `${x}px`, top: `${y}px` });
-  const dx = b.left + b.width / 2 - w / 2 - x, dy = b.top + b.height / 2 - w / 2 - y;
-  piece.animate([{ transform: 'none' }, { transform: `translate(${dx * .55}px, ${dy * .55 - 26}px) rotate(130deg) scale(${(1 + end) / 2})` },
-    { transform: `translate(${dx}px, ${dy}px) rotate(240deg) scale(${end})` }], { duration: ms, easing: 'cubic-bezier(.35,.6,.3,1)', fill: 'forwards' });
-  return wait(ms).then(() => piece.remove());
-}
-function chipPiece(chip, size) {
-  const piece = document.createElement('div');
-  piece.className = 'flying';
-  piece.style.cssText = `width:${size}px;height:${size}px`;
-  piece.innerHTML = draw(chip);
-  document.body.append(piece);
-  return piece;
-}
-async function bet(chip, from, size = 30) {
-  const now = hand;
-  if (!still) await fly(chipPiece(chip, size), from, pile, 480, 28 / size);
-  if (now !== hand) return; // the hand ended while the chip was in the air
-  amount += chip[0];
-  show();
-  pot.classList.remove('bump'); void pot.offsetWidth; pot.classList.add('bump');
-}
-
-for (const [i, chip] of chips.entries()) {
-  const button = document.createElement('button');
-  button.innerHTML = draw(chip, true);
-  button.style.setProperty('--i', i);
-  button.setAttribute('aria-label', `Bet ${chip[0]}`);
-  button.onclick = async () => {
-    youBet = true;
-    await bet(chip, button, button.offsetWidth);
-    said.textContent = `Pot ${amount}`;
-  };
-  $('.chips').append(button);
-}
-
-// A hand that plays itself. It waits while paused, scrolled away or in a background tab.
-const beat = async (ms) => { await wait(ms); while (paused || !seen || document.hidden) await wait(200); };
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const turnTo = (seat) => seats.forEach((other) => other.classList.toggle('turn', other === seat));
-const clearCards = () => { cards.innerHTML = '<div class="card slot"></div>'.repeat(5); };
-clearCards();
-function deal(count, deck) {
-  for (let i = 0; i < count; i++) {
-    const [rank, suit] = deck.splice(Math.floor(Math.random() * deck.length), 1)[0];
-    const card = cards.querySelector('.slot');
-    card.className = `card${'♥♦'.includes(suit) ? ' red' : ''}`;
-    card.style.animationDelay = `${i * 140}ms`;
-    card.innerHTML = `${rank}<br>${suit}`;
-  }
-}
-async function playHand() {
-  const deck = [...'♠♥♦♣'].flatMap((suit) => ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'].map((rank) => [rank, suit]));
-  hand++; amount = 0; youBet = false; clearCards(); show();
-  stage.textContent = 'Deal 2 cards each';
-  for (let i = 0; i < 10; i++) {
-    const back = document.createElement('div');
-    back.className = 'back';
-    document.body.append(back);
-    fly(back, cards, seats[i % 5].querySelector('b'), 420, .7);
-    await beat(80);
-  }
-  await beat(500);
-  for (const [name, count] of [['Before the flop', 0], ['The flop', 3], ['The turn', 1], ['The river', 1]]) {
-    stage.textContent = name;
-    deal(count, deck);
-    if (count) await beat(900);
-    for (const seat of seats) {
-      turnTo(seat);
-      await beat(420);
-      if (!count || Math.random() < .6) bet(pick(count ? chips.slice(1, 3) : chips.slice(1, 2)), seat);
-      await beat(380);
-    }
-    turnTo();
-    await beat(600);
-  }
-  const winner = youBet ? null : pick(seats), won = amount;
-  hand++; // chips still in the air belong to the finished hand
-  stage.textContent = winner ? `${winner.textContent.trim()} wins` : 'You win!';
-  if (winner) turnTo(winner);
-  await beat(900);
-  const target = winner?.querySelector('b') ?? $('.chips');
-  for (let i = 0; i < 9; i++) { fly(chipPiece(pick(chips), 28), pile, target, 620, winner ? .6 : 1.6); await wait(55); }
-  amount = 0; show();
-  pot.textContent = `+${won.toLocaleString('en-US')}`;
-  await beat(2200);
-  turnTo();
-}
-
-if (still) {
-  amount = 655; show(); stage.textContent = 'The flop';
-  deal(3, [['A', '♠'], ['10', '♥'], ['7', '♣']]);
-} else {
-  show();
-  stage.textContent = 'Deal 2 cards each';
-  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe($('.table'));
-  $('.hero .pause').onclick = (event) => { paused = !paused; event.target.textContent = paused ? 'Play the game' : 'Pause the game'; };
-  (async () => { await beat(1700); while (true) await playHand(); })();
-
-  // Phones swing in as you reach them, and chips roll along with the scroll.
-  const steps = new IntersectionObserver((entries) => entries.forEach((entry) => entry.isIntersecting && entry.target.classList.add('in')), { threshold: .2 });
-  document.querySelectorAll('.step').forEach((step) => steps.observe(step));
-  const rolls = [...document.querySelectorAll('.roll')];
-  rolls.forEach((roll, i) => { roll.firstElementChild.innerHTML = draw(chips[[1, 0, 3][i]]); });
-  const roll = () => rolls.forEach((track) => {
-    const box = track.getBoundingClientRect(), far = box.width - 52;
-    const done = Math.min(Math.max((innerHeight - box.top) / (innerHeight * .95), 0), 1);
-    const x = far * (track.classList.contains('back-again') ? 1 - done : done);
-    track.firstElementChild.style.transform = `translateX(${x}px) rotate(${x / 26}rad)`;
-  });
-  addEventListener('scroll', () => requestAnimationFrame(roll), { passive: true });
-  addEventListener('resize', roll);
-  roll();
-}
-
-// The recorded hand plays while it's on screen. With Reduce Motion on, it waits for a tap.
-const video = $('video'), watch = $('.watch');
-let watching = !still, inView = false;
-const play = () => {
-  if (watching && inView) video.play().catch(() => {}); else video.pause();
-  watch.textContent = watching ? 'Pause the video' : 'Play the video';
-};
-watch.onclick = () => { watching = !watching; play(); };
-new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; play(); }, { threshold: .3 }).observe(video);
-</script>
+<footer>
+  <div class="slot icon"><div class="view" aria-hidden="true"></div></div>
+  <div class="words"><h2>Feltly</h2><p>Coming soon to iPhone</p></div>
+  <p class="small">For adults, for fun, with friends. <a href="privacy.html">Privacy policy</a></p>
+</footer>
+<script src="site.js"></script>
 </body>
 </html>
