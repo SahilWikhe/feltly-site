@@ -107,9 +107,8 @@ view.felt.innerHTML = `<div class="emblem">${symbol('spade')}</div><div class="s
 const table = $('.around');
 const places = { Ava: [[2, 38], [20, 43], [28, 58], [16, 63]], Leo: [[50, 3], [61, 18], [50, 25], [39, 15]], Mia: [[98, 38], [80, 43], [72, 58], [84, 63]], You: [[50, 101], [26, 90], [50, 73], [73, 87]] };
 const at = ([x, y]) => `left:${x}%;top:${y}%`;
-table.innerHTML = '<div class="rail"></div>'.repeat(4) + '<div class="dealer" style="left:84%;top:76%">D</div>'
-  + Object.entries(places).map(([name, [seat, stack, bet, hold]]) => `<div class="hold" data-name="${name}" style="${at(hold)}"><i></i><i></i></div>
-<div class="stand seat${name === 'You' ? ' you-seat' : ''}" data-name="${name}" style="${at(seat)}">${name === 'You' ? '' : person(name)}<b>${name}<i></i></b></div>
+table.innerHTML = '<div class="rail"></div>'.repeat(3) + `<div class="lying"><div class="dealer" style="left:84%;top:76%">D</div>${Object.entries(places).map(([name, spots]) => `<div class="hold" data-name="${name}" style="${at(spots[3])}"><i></i><i></i></div>`).join('')}</div>`
+  + Object.entries(places).map(([name, [seat, stack, bet]]) => `<div class="stand seat${name === 'You' ? ' you-seat' : ''}" data-name="${name}" style="${at(seat)}">${name === 'You' ? '' : person(name)}<b>${name}<i></i></b></div>
 <div class="stand stack" data-name="${name}" style="${at(stack)}"></div><div class="stand bet" data-name="${name}" style="${at(bet)}"></div>`).join('')
   + '<div class="stand pile" style="left:50%;top:41%"></div><div class="stand total" style="left:50%;top:67%"><div class="pot"></div><div class="street"></div></div>';
 const part = (kind, name) => $(`.${kind}[data-name=${name}]`, table);
@@ -130,6 +129,12 @@ const hand = [
   ['The flop', 240, [890, 990, 890, 990], [100, 0, 100, 0], 'You', 'Leo'],
 ];
 let step = -1;
+const drawn = new Map();
+function pileUp(element, amount, stack) {
+  if (drawn.get(element) === amount) return;
+  drawn.set(element, amount);
+  element.innerHTML = heapOf(amount, stack);
+}
 const shownBets = {};
 function showHand(next) {
   if (next === step) return;
@@ -137,17 +142,19 @@ function showHand(next) {
   const [street, pot, stacks, bets, turn, folded] = hand[step];
   $('.street', table).textContent = street;
   $('.pot', table).textContent = count(pot);
-  $('.pile', table).innerHTML = heapOf(pot - bets.reduce((a, b) => a + b));
+  pileUp($('.pile', table), pot - bets.reduce((a, b) => a + b));
   names.forEach((name, i) => {
     const seat = part('seat', name), bet = part('bet', name), was = shownBets[name] ?? 0;
     $('i', seat).textContent = count(stacks[i]);
     seat.classList.toggle('turn-now', name === turn);
     seat.classList.toggle('out', name === folded);
     part('hold', name).classList.toggle('gone', name === folded);
-    part('stack', name).innerHTML = heapOf(stacks[i], true);
+    pileUp(part('stack', name), stacks[i], true);
     if (bets[i] === was) return;
     shownBets[name] = bets[i];
-    const [, home, front] = places[name], slide = (from, to, fade) => bet.animate([{ left: `${from[0]}%`, top: `${from[1]}%`, opacity: 1 }, { left: `${to[0]}%`, top: `${to[1]}%`, opacity: fade ? 0 : 1 }], { duration: 420, easing: 'cubic-bezier(.25,.8,.3,1)' });
+    // Slides by translate, which moves the finished picture instead of laying the table out again.
+    const [, home, front] = places[name], away = (spot) => `${(spot[0] - front[0]) / 100 * table.offsetWidth}px ${(spot[1] - front[1]) / 100 * table.offsetHeight}px`;
+    const slide = (from, to, fade) => bet.animate([{ translate: away(from) }, fade ? { translate: away(to), opacity: 0 } : { translate: away(to) }], { duration: 420, easing: 'cubic-bezier(.25,.8,.3,1)' });
     bet.getAnimations().forEach((move) => move instanceof CSSTransition || move.cancel());
     if (bets[i]) { bet.innerHTML = heapOf(bets[i]); if (live && !was) slide(home, front); }
     else if (live) slide(front, [50, 41], true).onfinish = () => { if (!shownBets[name]) bet.innerHTML = ''; };
@@ -236,11 +243,13 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
   const layer = document.createElement('div');
   layer.id = 'layer';
-  layer.innerHTML = `<div id="shape"><div class="floor"></div><div class="rear">${chipArt(100, false)}</div>${'<div class="edge"><i></i></div>'.repeat(10)}<div class="body"></div><div class="shine"></div></div>`;
+  layer.innerHTML = `<div id="shape"><div class="floor"></div><div class="rear">${chipArt(100, false)}</div>${'<div class="edge"><i></i></div>'.repeat(8)}<div class="body"></div></div>`;
   document.body.append(layer);
-  const shape = $('#shape'), body = $('.body', shape), edges = $$('.edge', shape), rear = $('.rear', shape), shine = $('.shine', shape), floor = $('.floor', shape), glow = $('.glow'), paper = $('.paper');
+  const shape = $('#shape'), body = $('.body', shape), edges = $$('.edge', shape), rear = $('.rear', shape), floor = $('.floor', shape), glow = $('.glow'), paper = $('.paper');
   const content = slots.map((slot) => $$(':scope > .view, :scope > .around', slot));
   content.flat().forEach((element) => (element.classList.contains('around') ? shape : body).append(element));
+  glow.innerHTML = glows.map((color) => `<i style="--color:${color}"></i>`).join('');
+  const lamps = [...glow.children];
   document.documentElement.classList.add('live');
   story.style.height = `${(total + 1) * 100}svh`;
 
@@ -254,6 +263,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   let looks = [], tall = 1, wide = 1;
   function measure() {
     tall = $('.stage').offsetHeight; wide = document.documentElement.clientWidth;
+    glow.style.setProperty('--reach', Math.max(wide, innerHeight) * 1.5);
     looks = slots.map((slot, i) => {
       const css = getComputedStyle(slot), read = (name) => css.getPropertyValue(name).trim(), resolve = (value) => full(value.startsWith('var') ? '#1a1e1b' : value);
       const w = slot.offsetWidth, h = slot.offsetHeight, rim = +read('--rim'), z = +read('--z');
@@ -297,7 +307,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     on = i;
     hosts.forEach((host, k) => { host.classList.toggle('on', k === i); host.style.setProperty('--way', k > i ? 1 : -1); });
     content.forEach((list, k) => list.forEach((element) => { element.classList.toggle('on', k === i); element.inert = k !== i; }));
-    glow.style.setProperty('--glow', glows[i]);
+    lamps.forEach((lamp, k) => lamp.classList.toggle('on', k === i));
     if (i === 7 && !instant) tally();
     if (from === 0) spinGoal = Math.round(spin / 360) * 360;
   }
@@ -309,19 +319,30 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       if (t < 1 && on === 7) requestAnimationFrame(tick); else view.prize.textContent = `+${count(amount)}`;
     })(begin);
   }
-  function scrub(i, p) {
+  let handAt = 0;
+  function scrub(i, p, now) {
     if (i === 3) $$('.friend').forEach((friend, k) => friend.classList.toggle('in', p > .08 + k * .15));
-    if (i === 4) showHand(Math.min(Math.floor(clamp((p - .08) / .8) * hand.length), hand.length - 1));
+    // In a quick flick nobody can read every bet, so some are skipped. The last one always lands.
+    if (i === 4 && (Math.abs(scrollSpeed) < 900 || now - handAt > 260)) { handAt = now; showHand(Math.min(Math.floor(clamp((p - .08) / .8) * hand.length), hand.length - 1)); }
     if (i === 6 && !picked) { const pick = p > .45 ? inHand()[0] : null; if (pick !== winner) { winner = pick; showWinner(); } }
   }
 
+  // From the questions on, the shape belongs to the page and the browser scrolls it, so it can't lag behind the text.
+  let anchor = null, tableUntil = 0;
+  function settle(i) {
+    const next = i < 8 ? null : i === 8 ? Math.round(questions.offsetTop) : Math.round(end.offsetTop + end.offsetHeight - tall); // never from the page's own height, which this layer is part of
+    if (next === anchor) return;
+    anchor = next;
+    layer.classList.toggle('flow', anchor !== null);
+    layer.style.top = anchor === null ? '' : `${anchor}px`;
+  }
   const written = new Map();
   function put(element, name, value) {
     let known = written.get(element);
     if (!known) written.set(element, known = {});
     if (known[name] !== value) element.style[name] = known[name] = value;
   }
-  const ink = (color) => `oklab(${color.map((part) => part.toFixed(3)).join(' ')})`, standing = $$('.stand', table);
+  const ink = (color) => `oklab(${color.map((part) => part.toFixed(2 + (Math.abs(part) < 1))).join(' ')})`, standing = $$('.stand', table);
 
   function frame(now) {
     const dt = clamp((now - last) / 1000, .001, .05);
@@ -333,7 +354,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       if (before) offset = next.map((value, k) => before[k] - value); // keep the exact place and speed, only the goal is new
     }
     at = p;
-    scrub(i, p);
+    scrub(i, p, now);
     for (let n = Math.ceil(dt * 240), h = dt / n; n > 0; n--) springs.forEach(([stiff, damp], k) => {
       speed[k] += (-stiff * offset[k] - damp * speed[k]) * h;
       offset[k] += speed[k] * h;
@@ -347,7 +368,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     scroll = scrollY;
     scrollSpeed = mix(scrollSpeed, moved / dt, 1 - Math.exp(-dt * 12));
     const stretch = i === 8 ? 0 : clamp(Math.abs(scrollSpeed) / 5200, 0, .07);
-    const w = Math.max(w0, 8), h = Math.max(h0, 8);
+    const w = Math.max(Math.round(w0), 8), h = Math.max(Math.round(h0), 8);
 
     if (held === null) { spinSpeed += ((spinGoal - spin) * 42 - spinSpeed * 7.5) * dt; spin += spinSpeed * dt; }
     lean = lean.map((value, k) => mix(value, pointer[k], 1 - Math.exp(-dt * 6)));
@@ -356,28 +377,41 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     tilt[1] = mix(tilt[1], calm * ((i === 0 ? -17 : turned) + Math.cos(now / 1900) * (i === 0 ? 5 : 0) + lean[0] * 11 + clamp(speed[0] / 110, -26, 26)), 1 - Math.exp(-dt * 9));
     tilt[2] = mix(tilt[2], i === 0 ? p * 150 : i === 1 ? mix(-9, 7, p) : i === 4 ? mix(12, -7, p) : 0, 1 - Math.exp(-dt * 8));
 
+    settle(i);
+    const down = anchor === null ? 0 : scrollY - anchor;
     // Only what changed is written, and straight on the element it belongs to. That keeps phones smooth.
-    const side = rim > 8 ? rimColor : fill, corner = `${Math.min(r, w / 2, h / 2).toFixed(1)}px`, deep = Math.max(thick, 0);
+    const side = rim > 8 ? rimColor : fill, corner = `${Math.round(Math.min(r, w / 2, h / 2))}px`, deep = Math.max(thick, 0);
     put(shape, 'width', `${w.toFixed(1)}px`); put(shape, 'height', `${h.toFixed(1)}px`); put(shape, 'borderRadius', corner);
-    put(shape, 'transform', `translate3d(${(x - w / 2).toFixed(2)}px, ${(y - h / 2).toFixed(2)}px, 0) rotateX(${tilt[0].toFixed(2)}deg) rotateY(${(tilt[1] + spin).toFixed(2)}deg) rotateZ(${tilt[2].toFixed(2)}deg)${stretch > .002 ? ` scale(${(1 - stretch * .6).toFixed(3)}, ${(1 + stretch).toFixed(3)})` : ''}`);
+    put(shape, 'transform', `translate3d(${(x - w / 2).toFixed(2)}px, ${(y - h / 2 + down).toFixed(2)}px, 0) rotateX(${tilt[0].toFixed(2)}deg) rotateY(${(tilt[1] + spin).toFixed(2)}deg) rotateZ(${tilt[2].toFixed(2)}deg)${stretch > .002 ? ` scale(${(1 - stretch * .6).toFixed(3)}, ${(1 + stretch).toFixed(3)})` : ''}`);
     const sideColor = ink([side[0] * .72, side[1], side[2]]), lowColor = ink([side[0] * .5, side[1] * .8, side[2] * .8]);
+    const morphing = Math.abs(speed[2]) + Math.abs(speed[3]) > 60;
+    const sides = deep < 1 ? 0 : deep < 10 ? 2 : morphing ? 4 : deep < 28 ? 6 : 8; // a thin or fast shape needs fewer sides
     edges.forEach((edge, k) => {
-      const share = k / edges.length;
+      put(edge, 'display', k < sides ? 'block' : 'none');
+      if (k >= sides) return;
+      const share = k / sides;
       put(edge, 'transform', `translateZ(${(-deep * (1 - share)).toFixed(1)}px)`);
-      put(edge, 'background', share < .5 ? lowColor : sideColor);
-      put(edge.firstChild, 'opacity', chipness.toFixed(2)); put(edge.firstChild, 'display', chipness < .01 ? 'none' : 'block');
+      put(edge, 'backgroundColor', share < .5 ? lowColor : sideColor);
+      put(edge.firstChild, 'display', chipness < .1 ? 'none' : 'block'); put(edge.firstChild, 'opacity', chipness.toFixed(1));
     });
+    put(rear, 'display', chipness < .1 ? 'none' : 'block');
     put(rear, 'opacity', chipness.toFixed(2));
     put(rear, 'transform', `translateZ(${(-deep - .5).toFixed(1)}px) rotateY(180deg)`);
-    put(floor, 'transform', `translateZ(${(-deep - 40).toFixed(1)}px) translateY(16px)`);
-    put(shine, 'opacity', i === 8 ? .25 : i === 4 ? .5 : 1);
-    put(body, 'background', ink(fill));
-    put(body, 'border', `${Math.max(rim, 0).toFixed(1)}px solid ${ink(rimColor)}`);
+    put(floor, 'transform', `translateZ(${(-deep - 40).toFixed(1)}px) translateY(20px) scale(${(w * .92 / 120).toFixed(3)}, ${(h * .94 / 120).toFixed(3)})`);
+    put(floor, 'opacity', i === 8 ? 0 : .5);
+    put(body, 'backgroundColor', ink(fill));
+    put(body, 'border', `${Math.max(Math.round(rim), 0)}px solid ${ink(rimColor)}`);
     put(glow, 'transform', `translate(${x.toFixed(1)}px, ${(clamp(y, 0, tall) * .8).toFixed(1)}px)`);
     put(paper, 'transform', `translateY(${(-(scrollY * .12) % 160).toFixed(1)}px)`);
     // People, stacks and numbers stand up: they turn back by exactly what the table is tilted.
-    if (i > 2 && i < 6) for (const thing of standing) put(thing, 'transform',
-      `translate(-50%, -100%) ${thing.classList.contains('seat') ? 'translateZ(16px) ' : ''}rotateZ(${(-tilt[2]).toFixed(2)}deg) rotateY(${(-tilt[1] - spin).toFixed(2)}deg) rotateX(${(-tilt[0]).toFixed(2)}deg)`);
+    // The table's many pieces only exist around its own scene.
+    if (i === 4) tableUntil = now + 450;
+    const near = now < tableUntil || (i === 3 && p > .3);
+    put(table, 'display', near ? 'block' : 'none');
+    if (near) {
+      const up = `rotateZ(${(-tilt[2]).toFixed(1)}deg) rotateY(${(-tilt[1] - spin).toFixed(1)}deg) rotateX(${(-tilt[0]).toFixed(1)}deg)`;
+      for (const thing of standing) put(thing, 'transform', `translate(-50%, -100%) ${thing.classList.contains('seat') ? 'translateZ(16px)' : 'translateZ(4px)'} ${up}`);
+    }
 
     const busy = offset.some((value, k) => Math.abs(value) > (k < 7 ? .05 : .002)) || Math.abs(spinSpeed) > .5 || held !== null || Math.abs(scrollSpeed) > 4;
     if (busy) awake = now + 700;
@@ -411,7 +445,9 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   addEventListener('scroll', wake, { passive: true });
   document.addEventListener('visibilitychange', wake);
   new ResizeObserver(() => { measure(); wake(); }).observe(questions);
-  addEventListener('resize', () => { measure(); before = null; offset.fill(0); speed.fill(0); wake(); });
+  addEventListener('resize', () => {
+    if ($('.stage').offsetHeight === tall && document.documentElement.clientWidth === wide) return; // only the phone's address bar moved
+    measure(); before = null; offset.fill(0); speed.fill(0); wake(); });
   measure();
   wake();
 } else {
